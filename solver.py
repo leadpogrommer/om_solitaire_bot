@@ -144,16 +144,27 @@ class GameState:
                 res.append((m_pos, q_pos))
 
         # regular elements with salt
+        sc = self.atom_counts[Atom.SALT]
+        reserved_salt = sum([self.atom_counts[a2] % 2 for a2 in regulars])
         for a in regulars:
+            ac = self.atom_counts[a]
+            if ac % 2 == 0:
+                if sc <= reserved_salt:
+                    # print('skipping invalid salt + atom')
+                    continue
             for a_pos in self.available_atoms[a]:
                 for s_pos in self.available_atoms[Atom.SALT]:
                     res.append((a_pos, s_pos))
 
         # salt with itself
-        salts = list(self.available_atoms[Atom.SALT])
-        for i in range(len(salts)):
-            for j in range(i+1, len(salts)):
-                res.append((salts[i], salts[j]))
+
+        if sc >= reserved_salt + 2:
+            salts = list(self.available_atoms[Atom.SALT])
+            for i in range(len(salts)):
+                for j in range(i+1, len(salts)):
+                    res.append((salts[i], salts[j]))
+        # else:
+        #     print('skipping invalid salt+salt')
 
         return res
 

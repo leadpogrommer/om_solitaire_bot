@@ -23,25 +23,33 @@ class Clicker:
     om_win: str = ''
     box_origin: np.ndarray
 
+    def xdotool_safe(self, *args: str):
+        current_focus = xdotool('getwindowfocus')
+        if self.om_win != current_focus:
+            raise Exception("OM lost focus, emergency stop!")
+        return xdotool(*args)
+
     def move_in_box(self, pos: np.ndarray):
         pos_in_box = self.box_origin + pos
 
-        xdotool('mousemove', '--sync', '--window', self.om_win, str(int(pos_in_box[0])), str(int(pos_in_box[1])))
+        self.xdotool_safe('mousemove', '--sync', '--window', self.om_win, str(int(pos_in_box[0])), str(int(pos_in_box[1])))
 
     def move_fixed(self, pos: np.ndarray):
         self.move_in_box(pos + np.array([1, 1]))
         self.move_in_box(pos)
 
     def click(self):
-        xdotool('click', '--window', self.om_win, '1')
+        self.xdotool_safe('click', '--window', self.om_win, '1')
 
     def init_win(self):
         self.om_win = xdotool('search', 'Opus Magnum')
+        print('OM win id:', self.om_win)
+
         xdotool('windowactivate', '--sync', self.om_win)
 
-        g_str = xdotool('getwindowgeometry', self.om_win)
+        g_str = self.xdotool_safe('getwindowgeometry', self.om_win)
         win_geom = np.array(list(map(int, g_str.splitlines()[2].strip().removeprefix('Geometry:').strip().split('x'))))
-        print(win_geom)
+        # print(win_geom)
         self.box_origin = (win_geom - box_size) / 2
 
     def click_atom(self, pos: HexIndex):
@@ -51,7 +59,11 @@ class Clicker:
         self.click()
 
     def new_game(self):
-        os.unlink('/tmp/solitaire_dump.txt')
+        try:
+            os.unlink('/tmp/solitaire_dump.txt')
+        except Exception as _:
+            ...
+
         self.move_fixed(new_game)
         self.click()
         while not Path("/tmp/solitaire_dump.txt").exists():
