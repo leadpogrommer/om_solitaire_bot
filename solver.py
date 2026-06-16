@@ -157,7 +157,6 @@ class GameState:
                     res.append((a_pos, s_pos))
 
         # salt with itself
-
         if sc >= reserved_salt + 2:
             salts = list(self.available_atoms[Atom.SALT])
             for i in range(len(salts)):
